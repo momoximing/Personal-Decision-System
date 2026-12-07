@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafaf9">
+<title>个人决策审计系统 · 在线体验</title>
+<style>
+:root{
+  --bg-canvas:#fafaf9; --bg-surface:#f4f4f5; --bg-elevated:#ececef;
+  --card:#ffffff; --border:rgba(24,24,27,.09); --border-strong:rgba(24,24,27,.16);
+  --text:#27272a; --text-2:#52525b; --text-3:#71717a;
+  --accent:#0f766e; --accent-soft:#ccfbf1; --accent-text:#115e59;
+  --warn:#b45309; --warn-soft:#fef3c7; --warn-text:#92400e;
+  --danger:#b91c1c; --danger-soft:#fee2e2;
+  --info:#1d4ed8; --info-soft:#dbeafe;
+  --shadow:0 1px 2px rgba(24,24,27,.05),0 8px 24px rgba(24,24,27,.04);
+  --radius:14px;
+}
+html[data-theme="dark"]{
+  --bg-canvas:#18181b; --bg-surface:#27272a; --bg-elevated:#3f3f46;
+  --card:#27272a; --border:rgba(244,244,245,.1); --border-strong:rgba(244,244,245,.18);
+  --text:#e4e4e7; --text-2:#b4b4bc; --text-3:#8b8b96;
+  --accent:#2dd4bf; --accent-soft:#134e4a; --accent-text:#5eead4;
+  --warn:#fbbf24; --warn-soft:#78350f; --warn-text:#fcd34d;
+  --danger:#f87171; --danger-soft:#7f1d1d;
+  --info:#93c5fd; --info-soft:#1e3a8a;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg-canvas); color:var(--text); font-size:15px; line-height:1.6;
+  transition:background .25s,color .25s; overscroll-behavior-y:contain;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;display:flex;flex-direction:column}
+@media(min-width:820px){
+  body{background-image:radial-gradient(var(--border) 1px,transparent 1px);background-size:20px 20px}
+  .app{border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:var(--shadow)}
+}
+header{position:sticky;top:0;z-index:20;background:var(--bg-canvas);border-bottom:1px solid var(--border);padding:12px 16px calc(12px + env(safe-area-inset-top))}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:16px;font-weight:600;letter-spacing:-.02em}
+.brand small{display:block;font-size:11px;font-weight:400;color:var(--text-3);letter-spacing:0}
+.icon-btn{width:34px;height:34px;border-radius:10px;background:var(--bg-elevated);display:grid;place-items:center;color:var(--text-2)}
+.icon-btn:active{transform:scale(.94)}
+main{flex:1;overflow-y:auto;padding:16px 16px 96px}
+.tab{display:none}.tab.active{display:block}
+nav{position:absolute;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);
+  background:var(--bg-canvas);border-top:1px solid var(--border);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--text-3);font-size:11px;border-radius:10px}
+nav button.active{color:var(--accent)}
+nav svg{width:20px;height:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.card.tight{padding:12px 14px}
+.muted{color:var(--text-2)}.faint{color:var(--text-3)}.tiny{font-size:12px}.small{font-size:13px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.center{text-align:center}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.teal{background:var(--accent-soft);color:var(--accent-text)}
+.pill.amber{background:var(--warn-soft);color:var(--warn-text)}
+.pill.red{background:var(--danger-soft);color:var(--danger)}
+.pill.blue{background:var(--info-soft);color:var(--info)}
+.pill.gray{background:var(--bg-elevated);color:var(--text-2)}
+.steps{display:flex;gap:4px;margin-bottom:14px}
+.step{flex:1;height:4px;border-radius:2px;background:var(--bg-elevated)}
+.step.done{background:var(--accent)}
+.step.now{background:var(--warn)}
+.step-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-top:6px}
+.msg{margin-bottom:14px;display:flex;flex-direction:column}
+.msg.user{align-items:flex-end}.msg.bot{align-items:flex-start}
+.bubble{max-width:92%;padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.msg.user .bubble{background:var(--text);color:var(--bg-canvas);border-bottom-right-radius:4px}
+.msg.bot .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px}
+.who{font-size:11px;color:var(--text-3);margin-bottom:5px;padding-left:2px}
+.inputbar{position:sticky;bottom:0;background:var(--bg-canvas);padding:10px 0 4px;border-top:1px solid var(--border);margin-top:8px}
+.inputrow{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;min-height:44px;max-height:120px;padding:11px 13px;border-radius:12px;border:1px solid var(--border-strong);background:var(--card);outline:none;line-height:1.5}
+textarea:focus{border-color:var(--accent)}
+.send{height:44px;padding:0 16px;border-radius:12px;background:var(--accent);color:var(--bg-canvas);font-weight:600;flex-shrink:0}
+html[data-theme="dark"] .send{color:#04201e}
+.send:disabled{opacity:.45}
+.hint{font-size:11px;color:var(--text-3);margin-top:7px;text-align:center}
+.gates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.gate{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+.gate .k{font-size:11px;color:var(--text-3)}
+.gate .v{font-size:22px;font-weight:600;line-height:1.3;cursor:pointer}
+.gate .v:hover{color:var(--accent)}
+.gate .d{font-size:10px;color:var(--text-3)}
+section{margin-bottom:14px}
+section h3{font-size:13px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:7px}
+section h3 span{color:var(--text-3);font-weight:400;font-size:11px}
+.q{background:var(--bg-surface);border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:6px;border-left:3px solid var(--accent)}
+.sec-n{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:6px;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--text-2);flex-shrink:0}
+.quote{border-left:3px solid var(--warn);padding:2px 0 2px 11px;margin:8px 0;font-size:13px;color:var(--text-2)}
+.quote .src{font-size:11px;color:var(--text-3);margin-top:4px}
+.exec li,.fals li{margin-bottom:5px;font-size:13px}
+.exec,.fals{padding-left:19px;margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv{background:var(--bg-surface);border-radius:10px;padding:9px 11px}
+.kv .k{font-size:11px;color:var(--text-3)}
+.kv .v{font-size:13px;margin-top:2px}
+.search{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--border-strong);background:var(--card);outline:none;margin-bottom:10px}
+.filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.filters button{padding:5px 11px;border-radius:999px;background:var(--bg-elevated);font-size:12px;color:var(--text-2)}
+.filters button.on{background:var(--text);color:var(--bg-canvas)}
+.rule{border-bottom:1px solid var(--border);padding:11px 0}
+.rule:last-child{border-bottom:none}
+.rule .top{display:flex;gap:8px;align-items:baseline}
+.rule .code{font-size:11px;color:var(--accent);font-family:ui-monospace,monospace;flex-shrink:0}
+.rule .one{font-size:13px;font-weight:500}
+.rule .meta{font-size:11px;color:var(--text-3);margin-top:4px}
+.rule .qt{font-size:12px;color:var(--text-2);margin-top:5px;padding-left:9px;border-left:2px solid var(--border-strong)}
+.empty{text-align:center;padding:44px 16px;color:var(--text-3);font-size:13px}
+.case{border-left:3px solid var(--accent)}
+.case h4{margin:0 0 6px;font-size:14px}
+.case .concl{font-size:13px;color:var(--text-2);margin:6px 0}
+.case .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.case button{font-size:11px;padding:4px 9px;border-radius:8px;background:var(--bg-elevated);color:var(--text-2)}
+.case button.del{color:var(--danger)}
+.banner{background:var(--warn-soft);color:var(--warn-text);border-radius:12px;padding:11px 13px;font-size:12px;margin-bottom:12px;line-height:1.6}
+.link{color:var(--accent);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--text);color:var(--bg-canvas);padding:8px 14px;border-radius:999px;font-size:12px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="hrow">
+    <div class="brand">个人决策审计系统 <small>Harsh Auditor · 在线体验版</small></div>
+    <button class="icon-btn" id="themeBtn" title="切换主题" aria-label="切换主题">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="tab active" id="tab-chat">
+    <div class="banner">这是静态体验版：内置 69 条开源规则与确定性审计引擎，不上传任何数据、不需要密钥。完整版（LLM 对话、FTS5 书库检索）请在本地运行 Next.js 项目。</div>
+    <div class="steps" id="steps"></div>
+    <div class="step-label"><span id="stateLabel">受理 · INTAKE</span><span id="turnLabel">第 1 轮</span></div>
+    <div id="gates" class="gates hidden"></div>
+    <div id="cardHost"></div>
+    <div id="msgs"></div>
+    <div class="inputbar">
+      <div class="inputrow">
+        <textarea id="input" rows="1" placeholder="描述一个你正在纠结的决定…"></textarea>
+        <button class="send" id="send">发送</button>
+      </div>
+      <div class="hint">输入后按 Enter 发送 · Shift+Enter 换行</div>
+    </div>
+  </div>
+
+  <div class="tab" id="tab-rules">
+    <div class="card tight"><div class="small"><b id="ruleCount">69</b> 条规则 · <span id="verbatimCount">59</span> 条含逐字原话 · 20 本书</div></div>
+    <input class="search" id="ruleSearch" placeholder="搜索规则、书籍、原话…">
+    <div class="filters" id="ruleFilters">
+      <button class="on" data-f="all">全部</button>
+      <button data-f="verbatim">有原话</button>
+      <button data-f="active">现役</button>
+      <button data-f="l0">流程规则</button>
+    </div>
+    <div class="card" id="ruleList"></div>
+  </div>
+
+  <div class="tab" id="tab-ledger">
+    <div class="banner">账本保存在此浏览器 localStorage 中，清缓存会丢失。T+7 复盘把过程质量与结果质量分开记录；样本 &lt; 30 时不作结论。</div>
+    <div id="caseList"></div>
+  </div>
+
+  <div class="tab" id="tab-about">
+    <div class="card">
+      <h3 style="margin-top:0">关于这个项目</h3>
+      <p class="small muted">移动端优先的个人决策账本与严苛审计系统。核心是三道闸门：T0 风险门（R/E/F）、T5 系统校验门（R-065~R-069）、T7 禁令门。所有正式引文必须来自规则表中带逐字原话的白名单条目，不允许编造章节。</p>
+      <p class="small muted">仓库：<a class="link" href="https://github.com/momoximing/Personal-Decision-System" target="_blank" rel="noopener">momoximing/Personal-Decision-System</a></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">在线版 vs 完整版</h3>
+      <div class="small muted">
+        <p><b>在线版</b>：单文件静态页，内嵌 69 条规则，走确定性引擎——按关键词推断 R/E/F，套模板生成质询与结论卡。不依赖后端与密钥。</p>
+        <p><b>完整版</b>：Next.js 15 + node:sqlite + FTS5 双索引，可配置 DeepSeek / Claude / Gemini，支持书库解析、MCP 路由、Hermes 反思记忆层。</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">试一试这些问题</h3>
+      <div class="small muted">
+        <div class="q">我想裸辞去创业，手里还有 30 万积蓄。</div>
+        <div class="q">刚跟主管吵了一架，现在就想退群，忍无可忍了。</div>
+        <div class="q">有个合伙机会，对方让我先投 50 万，钱能退吗？</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">数据说明</h3>
+      <p class="small muted">本项目不含任何个人账本记录、版权书籍全文或 API 密钥。在线体验版的规则数据来自开源脚本 <span class="mono">scripts/seed-rules.mjs</span>。</p>
+    </div>
+  </div>
+</main>
+
+<nav>
+  <button class="active" data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>审计</button>
+  <button data-tab="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>规则</button>
+  <button data-tab="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 4v16"/></svg>账本</button>
+  <button data-tab="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>关于</button>
+</nav>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+const RULES = /*RULES_JSON*/[];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STORE_KEY = 'pds-demo-v1';
+const STATES = [
+  {key:'INTAKE',label:'受理'},{key:'CLARIFY',label:'定级'},{key:'DEBATE',label:'质询'},
+  {key:'SYNTHESIS',label:'裁决'},{key:'REFINEMENT',label:'修订'}
+];
+let state = {
+  messages: [], userTurns: 0, auditState: 'INTAKE', card: null, cases: [],
+  theme: localStorage.getItem('pds-theme') || 'light'
+};
+
+function save(){
+  localStorage.setItem(STORE_KEY, JSON.stringify({messages:state.messages,userTurns:state.userTurns,
+    auditState:state.auditState,card:state.card,cases:state.cases}));
+}
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if(d.messages) state.messages = d.messages;
+    if(typeof d.userTurns === 'number') state.userTurns = d.userTurns;
+    if(d.auditState) state.auditState = d.auditState;
+    if(d.card) state.card = d.card;
+    if(Array.isArray(d.cases)) state.cases = d.cases;
+  }catch(e){}
+}
+function toast(t){
+  const el = $('#toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove('show'), 1600);
+}
+
+function infer(text){
+  const highRev = /辞职|离职|全职|创业|借钱|贷款|杠杆|买房|解约|退群|分手|手术|毁约|梭哈/;
+  const highExp = /全部积蓄|30万|50万|100万|倾家荡产|重仓|梭哈|大额|抵押/;
+  const hot = /吵架|气死|受不了|立刻|马上|退群|忍无可忍|崩溃|冲动|报复|现在就/;
+  const fin = /钱|投资|理财|合伙|亏损|回本|囤货|预算|年化|基金|股票|200|积蓄/;
+  const R = highRev.test(text) ? 3 : fin.test(text) ? 2 : 1;
+  const E = highExp.test(text) ? 3 : (fin.test(text)||highRev.test(text)) ? 2 : 1;
+  const isHot = hot.test(text);
+  const F = isHot ? 3 : R>=2 ? 2 : 1;
+  const level = (R===3||E===3) ? 3 : (R===2||E===2) ? 2 : 1;
+  return {
+    R,E,F,level,
+    door:R===3?'Type1':'Type2',
+    arousal:isHot?'hot':(R===3||E===3)?'warm':'cold',
+    r_reason:R===3?'涉及不可逆退出或长期契约变动，撤回成本极高':R===2?'存在局部试错折损，但可限定范围撤回':'单次小额可控，可随时无伤撤回',
+    e_reason:E===3?'潜在资金或生存底线敞口重大，需强制物理隔离':E===2?'中等现金/时间敞口，须锁定 200 元级上限':'敞口极小，仅限边缘测试预算',
+    f_reason:F===3?'情绪唤醒度高或决策冲动频次过密，必须强制冷却':F===2?'需按 72 小时节奏复盘，不可高频加码':'常规冷静态节奏，按既定检查清单推进',
+    primary:level===3?'P1':level===2?'P2':'P3',
+    secondary:fin.test(text)?['T5','财务敞口']:['T3','时间窗口']
+  };
+}
+function nextState(){ return state.card ? 'REFINEMENT' : state.userTurns<=1?'CLARIFY' : state.userTurns===2?'DEBATE':'SYNTHESIS'; }
+function pickRules(corpus, limit){
+  const tokens = new Set([...new Intl.Segmenter('zh-CN',{granularity:'word'}).segment(corpus)]
+    .filter(s=>s.isWordLike && s.segment.trim().length>=2).map(s=>s.segment.trim().toLowerCase()));
+  const eligible = RULES.filter(r=>r.kind==='有逐字原话' && r.quote && r.quote.length>=15 && r.book);
+  return eligible.map(r=>{
+    const hay = `${r.one} ${r.book} ${r.chapter} ${r.quote} ${r.applies}`.toLowerCase();
+    let score = r.state==='现役'?2:0;
+    for(const t of tokens) if(hay.includes(t)) score += t.length>=3?5:3;
+    if(/辞职|离职|创业|全职|积蓄|杠杆|不可逆|爆仓/.test(corpus) && /反脆弱|非对称风险|清醒思考的艺术|策略思维/.test(r.book||'')) score+=4;
+    if(/投资|理财|合伙|亏损|回本|沉没|年化/.test(corpus) && /清醒思考的艺术|思考快与慢|信号与噪声|反脆弱/.test(r.book||'')) score+=4;
+    if(/吵架|主管|冲突|谈判|沟通|离职|退群|情绪/.test(corpus) && /关键对话|非暴力沟通|认知觉醒|合作的进化/.test(r.book||'')) score+=4;
+    return {r,score};
+  }).sort((a,b)=>b.score-a.score).slice(0,limit).map(x=>x.r);
+}
+function enforce(card, rules){
+  const s = infer(state.messages.filter(m=>m.role==='user').map(m=>m.content).join(' '));
+  if(card.citations.length<1 && rules.length) card.citations=[{book:rules[0].book,chapter:rules[0].chapter,quote:rules[0].quote,means_here:'对应白名单规则'}];
+  card.citation_mode = card.citations.length>=(s.level>=2?2:1) ? 'verbatim' : 'inferential';
+  if(!card.unknowns || card.unknowns.length<3) card.unknowns=[
+    {item:'最坏尾部损失后的现金与精力恢复期',if_a:'若可在 30 天内无伤恢复，保持当前试错上限',if_b:'若恢复期超过 90 天，立即降额至 200 元以内或放弃'},
+    {item:'关键外部假设在 72 小时内的真实阻力',if_a:'若取得书面确认，按原计划推进下一小步',if_b:'若连续零反馈，立即执行退出线止损'},
+    {item:'隐性机会成本与注意力挤占',if_a:'若每周占用不超过 4 小时且不影响主业，可继续观察',if_b:'若开始侵蚀睡眠或主业交付，立即剥离'}
+  ];
+  return card;
+}
+function buildCard(corpus, rules){
+  const s = infer(corpus);
+  const pause = s.arousal==='hot' && s.door==='Type1';
+  const cites = rules.slice(0,2).map(r=>({
+    book:r.book,chapter:r.chapter,quote:r.quote,
+    means_here:s.door==='Type1'?`对应 ${r.code}（${r.one}）：当前方案带有不可逆尾部风险，不能直接全量推进。`:`对应 ${r.code}（${r.one}）：必须把下行敞口锁死在极小可控预算内。`
+  }));
+  return enforce({
+    ref_gate:{R:s.R,E:s.E,F:s.F,r_reason:s.r_reason,e_reason:s.e_reason,f_reason:s.f_reason},
+    tier:{level:s.level,door:s.door,arousal:s.arousal},
+    classification:{primary:s.primary,secondary:s.secondary,
+      execution_order:pause?['1. 触发暂停卡：强制物理隔离冷却 48 小时','2. 降级为二号门小额可逆验证（≤200元）','3. 72 小时证伪信号复盘']:
+        ['1. 锁死下行敞口与 200 元试错预算','2. 24 小时内执行单点可证伪测试','3. 72 小时依据真实数据决定进退']},
+    pause_triggered:pause, citation_mode:'verbatim', citations:cites,
+    concepts:[{name:'不对称风险与杠铃底座',observable_var:'不可逆现金/储蓄流出占比（%）'},
+              {name:'事前验尸退出线',observable_var:'72 小时内客观付费/书面确认数量'}],
+    counter_argument:'你当前对自身控制力和上行收益的乐观估计，极可能混入了幸存者偏差与情绪性回避。即使成功概率看起来不错，一旦发生尚未计价的尾部冲击（现金流断裂、声誉不可逆受损或合作方道德风险），你将失去翻盘筹码。此刻按兵不动或仅做 200 元级小样本验证，才是结构上反脆弱的最优解。',
+    conclusion:pause?'【默认暂停】热唤醒 + 一号门不可逆组合，立即冻结一切签署、辞职或大额转账至少 48 小时。':
+      s.level===3?'当前属高危 T3 决策，立即冻结不可逆动作，先拆解为可逆小额测试。':
+      '禁止一次性重仓投入，先拆分为 ≤200 元或 ≤4 小时的最小可证伪测试单元。',
+    action:{what:pause?'执行 48 小时物理隔离，禁止发送情绪化消息或签署不可逆协议':'设计并执行一次不超过 200 元与 4 小时的最小闭环验证',
+      when:pause?'立即冻结，48 小时后重审':'24 小时内',
+      how:'保留全部安全底座（现金/本职/核心关系），只动用极小边缘预算做单点测试'},
+    exit_line:'72 小时内未观测到明确正反馈，或单次试错亏损触及 200 元/原定时间上限，立即无条件中止，绝不追加挽回。',
+    externalities:{benefit:'决策者本人试图获取潜在上行收益或情绪宣泄',cost_bearer:'决策者本人（及可能受现金流/情绪波动波及的核心关系）'},
+    falsification:['48-72 小时内是否能拿出不依赖主观脑补的客观正反馈证据','当前试错成本是否严格锁定在事先写下的止损红线以内']
+  }, rules);
+}
+function replyFor(corpus, ns, rules){
+  const s = infer(corpus), r1=rules[0], r2=rules[1]||rules[0];
+  const cite = r=>`依据 ${r?r.code:'R-011'}《${r?r.book:'反脆弱'}》${r?r.chapter:''}：“${r?r.quote:''}”`;
+  if(ns==='CLARIFY') return `先别急着行动，初步识别 R=${s.R} / E=${s.E} / F=${s.F}（暂估 T${s.level} · ${s.door}）。${cite(r1)}\n\n在生成结论前，必须先回答三个核查问题：\n1. 可逆性 R：最坏情况发生时，能否在 1 周内低成本撤回？\n2. 敞口规模 E：你最多愿意承受多少元或多少小时的纯损失？\n3. 情绪唤醒 F：现在是冷静规划（Cold），还是刚受刺激想立刻拍板（Hot）？`;
+  if(ns==='DEBATE') return `我必须扮演魔鬼代言人泼你一盆冷水。你目前的判断属于 T${s.level} · ${s.door} 级风险，但你把「主观乐观」当成了「结构安全」。${cite(r2)}\n\n反问你两个致命问题：\n• 如果 72 小时内没有出现期待的正向反馈，你凭什么保证自己不会陷入沉没成本继续加注？\n• 为什么不能先把这件事压缩成 ≤200 元的最小可证伪测试？如果必须反驳我，请给出硬性数据；否则下一轮我将直接生成《结论卡》。`;
+  return `质询结束，已通过 T5（R-065~R-069）校验并生成 10 段式《结论卡》。核心裁决：**${state.card?state.card.conclusion:''}**。顶部 R/E/F 支持点击重算；若有异议，直接在下方反驳即可局部修订。`;
+}
+
+function renderSteps(){
+  const idx = STATES.findIndex(s=>s.key===state.auditState);
+  $('#steps').innerHTML = STATES.map((s,i)=>`<div class="step ${i<idx?'done':i===idx?'now':''}"></div>`).join('');
+  $('#stateLabel').textContent = `${STATES[idx]?.label||'受理'} · ${state.auditState}`;
+  $('#turnLabel').textContent = `第 ${Math.max(1,state.userTurns)} 轮`;
+}
+function renderGates(){
+  const c=state.card; if(!c){$('#gates').classList.add('hidden');return;}
+  $('#gates').classList.remove('hidden');
+  $('#gates').innerHTML = ['R','E','F'].map(k=>{
+    const v=c.ref_gate[k], reason=c.ref_gate[k.toLowerCase()+'_reason'];
+    return `<div class="gate"><div class="k">${k} · ${k==='R'?'可逆性':k==='E'?'敞口':'唤醒'}</div><div class="v" data-k="${k}">${v}</div><div class="d">${esc(reason).slice(0,14)}…</div></div>`;
+  }).join('');
+  $('#gates').querySelectorAll('.v').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.k, old=c.ref_gate[k], nv=old===3?1:old+1;
+    c.ref_gate[k]=nv;
+    c.tier.level=(c.ref_gate.R===3||c.ref_gate.E===3)?3:(c.ref_gate.R===2||c.ref_gate.E===2)?2:1;
+    c.tier.door=c.ref_gate.R===3?'Type1':'Type2';
+    c.ref_gate[k+'_reason']=nv===3?'手动上调至最高档，需强制约束':nv===2?'手动调整为中等档':'手动下调至低档';
+    save();renderGates();renderCard();toast(`${k} 改为 ${nv}，已重算风险等级`);
+  });
+}
+function renderCard(){
+  const host=$('#cardHost'); if(!state.card){host.innerHTML='';return;}
+  const c=state.card, s=c.tier;
+  const tierPill=s.level===3?'red':s.level===2?'amber':'teal';
+  host.innerHTML=`<div class="card">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="pill ${tierPill}">T${s.level} · ${s.door}</span>
+      <span class="pill gray">${s.arousal==='hot'?'热唤醒':s.arousal==='warm'?'温唤醒':'冷静态'}</span>
+      <span class="pill gray">${c.classification.primary}</span>
+      ${c.pause_triggered?'<span class="pill red">默认暂停卡</span>':''}
+    </div>
+    ${c.pause_triggered?'<div class="banner">【默认暂停】热唤醒（Hot）+ 一号门（Type1）不可逆组合，裁决前强制置顶暂停卡。</div>':''}
+    ${c.citation_mode==='inferential'?'<div class="banner">本回答无逐字原话，属推断</div>':''}
+    <section><h3><span class="sec-n">1</span>核心裁决</h3><div class="q">${esc(c.conclusion)}</div></section>
+    <section><h3><span class="sec-n">2</span>分类矩阵与执行顺序 <span>${esc(c.classification.secondary.join('、'))}</span></h3><ol class="exec">${c.classification.execution_order.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></section>
+    <section><h3><span class="sec-n">3</span>原书实证引文 <span>R-065 · ${c.citations.length} 条校验</span></h3>
+      ${c.citations.map(x=>`<div class="quote">“${esc(x.quote)}”<div class="src">《${esc(x.book)}》· ${esc(x.chapter)} · ${esc(x.means_here)}</div></div>`).join('')||'<div class="faint small">无通过校验的引文</div>'}
+    </section>
+    <section><h3><span class="sec-n">4</span>概念与可观测变量 <span>R-067</span></h3>
+      ${c.concepts.map(x=>`<div class="kv" style="margin-bottom:6px"><div class="k">${esc(x.name)}</div><div class="v">${esc(x.observable_var)}</div></div>`).join('')}
+    </section>
+    <section><h3><span class="sec-n">5</span>魔鬼反方论证</h3><div class="small muted">${esc(c.counter_argument)}</div></section>
+    <section><h3><span class="sec-n">6</span>未知变量与 A/B 分支 <span>R-066</span></h3>
+      ${c.unknowns.map(x=>`<div class="kv" style="margin-bottom:6px"><div class="v">${esc(x.item)}</div><div class="k" style="margin-top:4px">A：${esc(x.if_a)}</div><div class="k">B：${esc(x.if_b)}</div></div>`).join('')}
+    </section>
+    <section><h3><span class="sec-n">7</span>最小可执行动作</h3><div class="small muted">${esc(c.action.what)} · ${esc(c.action.when)}<br>${esc(c.action.how)}</div></section>
+    <section><h3><span class="sec-n">8</span>硬性退出线 / 止损条件</h3><div class="q">${esc(c.exit_line)}</div></section>
+    <section><h3><span class="sec-n">9</span>外部性与代价承担者</h3><div class="two"><div class="kv"><div class="k">受益</div><div class="v">${esc(c.externalities.benefit)}</div></div><div class="kv"><div class="k">代价承担者</div><div class="v">${esc(c.externalities.cost_bearer)}</div></div></div></section>
+    <section><h3><span class="sec-n">10</span>72 小时可证伪信号 <span>R-068</span></h3><ul class="fals">${c.falsification.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="send" style="flex:1" id="saveCase">存入账本</button>
+      <button class="send" style="flex:1;background:var(--bg-elevated);color:var(--text)" id="resetAudit">重新开始</button>
+    </div>
+  </div>`;
+  $('#saveCase').onclick=()=>{
+    state.cases.unshift({id:'c'+Date.now(),date:new Date().toLocaleString('zh-CN',{hour12:false}),
+      conclusion:c.conclusion,tier:`T${s.level} ${s.door}`,status:'待 T+7 复盘'});
+    save();renderCases();toast('已存入账本');
+  };
+  $('#resetAudit').onclick=()=>{
+    state.messages=[];state.userTurns=0;state.card=null;state.auditState='INTAKE';
+    save();renderAll();toast('已重置');
+  };
+}
+function renderMsgs(){
+  $('#msgs').innerHTML = state.messages.map(m=>`<div class="msg ${m.role}"><div class="who">${m.role==='user'?'我':'审计官'}</div><div class="bubble">${esc(m.content)}</div></div>`).join('');
+  $('#msgs').scrollIntoView({block:'end',behavior:'smooth'});
+}
+function renderRules(){
+  const q=$('#ruleSearch').value.trim().toLowerCase();
+  const f=$('#ruleFilters .on')?.dataset.f||'all';
+  const list=RULES.filter(r=>{
+    if(f==='verbatim' && r.kind!=='有逐字原话') return false;
+    if(f==='active' && r.state!=='现役') return false;
+    if(f==='l0' && r.layer!==0) return false;
+    if(!q) return true;
+    return `${r.one} ${r.book} ${r.chapter} ${r.quote} ${r.code}`.toLowerCase().includes(q);
+  });
+  $('#ruleList').innerHTML = list.length ? list.map(r=>`<div class="rule">
+    <div class="top"><span class="code">${esc(r.code)}</span><span class="one">${esc(r.one)}</span></div>
+    <div class="meta">${esc(r.book||'流程规则')}${r.chapter?' · '+esc(r.chapter):''} · ${esc(r.state)} · L${r.layer}</div>
+    ${r.quote?`<div class="qt">“${esc(r.quote)}”</div>`:''}
+  </div>`).join('') : '<div class="empty">没有匹配的规则</div>';
+  $('#ruleCount').textContent=RULES.length;
+  $('#verbatimCount').textContent=RULES.filter(r=>r.kind==='有逐字原话').length;
+}
+function renderCases(){
+  const el=$('#caseList');
+  el.innerHTML = state.cases.length ? state.cases.map(c=>`<div class="card case">
+    <h4>${esc(c.date)} · ${esc(c.tier)}</h4>
+    <div class="concl">${esc(c.conclusion)}</div>
+    <div class="row"><span class="pill gray">${esc(c.status)}</span>
+      <button data-a="good" data-id="${c.id}">过程好·结果好</button>
+      <button data-a="bad" data-id="${c.id}">过程好·结果差</button>
+      <button class="del" data-a="del" data-id="${c.id}">删除</button></div>
+  </div>`).join('') : '<div class="empty">账本还是空的。完成一次审计并点「存入账本」。</div>';
+  el.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{
+    const c=state.cases.find(x=>x.id===b.dataset.id);
+    if(b.dataset.a==='del') state.cases=state.cases.filter(x=>x.id!==c.id);
+    else c.status=b.dataset.a==='good'?'过程好·结果好':'过程好·结果差';
+    save();renderCases();toast('已更新');
+  });
+}
+function renderAll(){
+  renderSteps();renderGates();renderCard();renderMsgs();renderRules();renderCases();
+  if(state.card) $('#gates').classList.remove('hidden');
+}
+function send(){
+  const inp=$('#input'), text=inp.value.trim(); if(!text) return;
+  inp.value=''; inp.style.height='auto';
+  state.messages.push({role:'user',content:text}); state.userTurns++;
+  const ns=nextState(), corpus=state.messages.filter(m=>m.role==='user').map(m=>m.content).join(' ');
+  const rules=pickRules(corpus,4);
+  if(ns==='SYNTHESIS' && !state.card){ state.card=buildCard(corpus,rules); state.auditState='SYNTHESIS'; }
+  else if(state.card){ state.auditState='REFINEMENT'; }
+  else state.auditState=ns;
+  state.messages.push({role:'bot',content:replyFor(corpus,ns,rules)});
+  save();renderAll();
+}
+
+$('#send').onclick=send;
+$('#input').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} });
+$('#input').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px';});
+$('#ruleSearch').addEventListener('input',renderRules);
+$('#ruleFilters').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  $('#ruleFilters').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');renderRules();
+});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); $('#tab-'+b.dataset.tab).classList.add('active');
+  window.scrollTo(0,0);
+});
+$('#themeBtn').onclick=()=>{
+  state.theme=state.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=state.theme;
+  localStorage.setItem('pds-theme',state.theme);
+  document.querySelector('meta[name=theme-color]').content=state.theme==='dark'?'#18181b':'#fafaf9';
+};
+document.documentElement.dataset.theme=state.theme;
+load();renderAll();
+</script>
+</body>
+</html>

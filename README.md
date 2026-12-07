@@ -2,6 +2,8 @@
 
 > **结构已搭好，验证还很薄，正在积累案例。**
 
+> **在线体验**：`https://momoximing.github.io/Personal-Decision-System/` （维护者：仓库 Settings → Pages → Source 选 GitHub Actions 后自动生成，其他人可直接点开体验。静态单文件版，内嵌 69 条开源规则，无需密钥、不上传数据）
+
 这是一个移动端优先（Mobile-First）的**个人决策账本与严苛审计系统**。它不是讨好情绪的普通聊天机器人，而是一套受书库实证与严格状态机约束的决策脚手架，用来防止爆仓、事后合理化（Post-Hoc Rationalization）与规则膨胀。
 
 ---
@@ -76,3 +78,22 @@ pnpm run dev
    * 系统自动完成分块并写入 SQLite FTS5 双索引；
    * 通过 MCP 调用 LLM 自动识别真实书名；
    * 点击提炼候选决策规则 / 金句，勾选确认后即可直接写入你的「规则」页供日常审计引用。
+
+---
+
+## 在线体验版（Live Demo）
+
+仓库的 `demo/index.html` 是一个**纯静态单文件**审计体验页，已通过 GitHub Pages 自动部署。它内嵌 `scripts/seed-rules.mjs` 的 69 条开源规则（含 59 条逐字原话、20 本书），复刻了五阶段状态机、R/E/F 风险门、R-065~R-069 校验与 10 段式结论卡，账本存浏览器 localStorage。
+
+* **无需后端、无需密钥、不上传任何数据**；走确定性引擎（关键词推断 R/E/F + 模板化质询与结论卡），适合先体验审计流程。
+* 完整版（LLM 对话、FTS5 双索引书库检索、MCP 路由、Hermes 反思记忆）仍需按上面的步骤在本地运行 Next.js。
+
+维护者首次启用：仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**，之后每次 push 到 `main` 由 `.github/workflows/pages.yml` 自动部署。
+
+重新生成 demo（规则有更新时）：
+
+```bash
+node -e 'const fs=require("node:fs"),{DatabaseSync}=require("node:sqlite");const db=new DatabaseSync("data/decision_ledger.db",{readOnly:true});const rows=db.prepare("SELECT code,layer,source_kind,one_line,book_ref,chapter,verbatim_quote,applies_to,falsified_when,state FROM rules ORDER BY code").all();db.close();const rules=rows.map(r=>({code:r.code,layer:r.layer,kind:r.source_kind,one:r.one_line,book:r.book_ref,chapter:r.chapter,quote:r.verbatim_quote,applies:r.applies_to,falsified:r.falsified_when,state:r.state}));fs.writeFileSync("demo/rules.json",JSON.stringify(rules,null,2));const tpl=fs.readFileSync("demo/index.template.html","utf8");fs.writeFileSync("demo/index.html",tpl.replace("/*RULES_JSON*/[]",JSON.stringify(rules)));'
+```
+
+> 注意：该脚本只**只读**导出 `rules` 表，不会读取个人账本记录或聊天历史；导出的规则数据来自开源脚本，可安全提交。

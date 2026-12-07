@@ -1,0 +1,43 @@
+name: Deploy to GitHub Pages
+
+# 每次 push 到 main 自动部署在线体验版。
+# 首次需在仓库 Settings → Pages → Source 选 "GitHub Actions"（唯一需要手动点的一次）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 在线体验版是纯静态单文件，内嵌 69 条开源规则与确定性审计引擎。
+      # 不含 Next.js 后端、SQLite 账本、API Key，无密钥泄露风险。
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp demo/index.html _site/index.html
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
