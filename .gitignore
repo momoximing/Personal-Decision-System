@@ -1,0 +1,30 @@
+# Dependencies & Next.js build outputs
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Copyrighted raw books (Bring Your Own Books)
+data/books/*.txt
+
+# Personal SQLite ledgers, FTS5 indexes, and generated CSV inventories
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+data/*.csv
+
+# Secrets & environment variables
+.env
+.env.local
+.env.*.local
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*

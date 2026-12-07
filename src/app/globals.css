@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #fafaf9;
+  --bg-surface: #f4f4f5;
+  --bg-elevated: #ececef;
+  --border-subtle: rgba(24, 24, 27, 0.08);
+  --text-primary: #27272a;
+  --text-secondary: #52525b;
+}
+
+.dark {
+  --bg-canvas: #27272a;
+  --bg-surface: #303036;
+  --bg-elevated: #3a3a42;
+  --border-subtle: rgba(244, 244, 245, 0.1);
+  --text-primary: #e4e4e7;
+  --text-secondary: #b4b4bc;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  font-size: 16px;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  overscroll-behavior-y: contain;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.desktop-grid-bg {
+  background-image: radial-gradient(rgba(113, 113, 122, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .desktop-grid-bg {
+  background-image: radial-gradient(rgba(228, 228, 231, 0.07) 1px, transparent 1px);
+}
