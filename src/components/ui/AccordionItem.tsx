@@ -23,11 +23,18 @@ export function AccordionItem({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-zinc-200/70 dark:border-zinc-600/50 bg-stone-50/90 dark:bg-zinc-700/60 shadow-sm">
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.99 }}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start justify-between gap-3 p-4 text-left cursor-pointer"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpen((v) => !v);
+          }
+        }}
+        className="flex w-full items-start justify-between gap-3 p-4 text-left cursor-pointer active:scale-[0.995] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/60"
       >
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -49,7 +56,7 @@ export function AccordionItem({
         >
           <ChevronDown className="h-5 w-5" />
         </motion.span>
-      </motion.button>
+      </div>
 
       <AnimatePresence initial={false}>
         {open && (

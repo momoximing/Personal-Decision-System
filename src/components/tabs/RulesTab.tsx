@@ -32,6 +32,7 @@ import {
 } from "@/lib/rule-taxonomy";
 import { AccordionItem } from "@/components/ui/AccordionItem";
 import { TactileButton } from "@/components/ui/TactileButton";
+import { TermBadge } from "@/components/ui/TermBadge";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { cn } from "@/lib/utils";
 
@@ -379,7 +380,9 @@ export function RulesTab({
       </div>
 
       <div className="px-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        状态修改仅保存在你的独立账本内，不影响其他用户
+        {isMaster
+          ? "主账本状态修改仅保存在本地主库，不影响访客独立账本"
+          : "状态修改仅保存在你的独立账本内，不影响其他用户"}
       </div>
 
       {/* Accordion Rules List */}
@@ -417,10 +420,14 @@ export function RulesTab({
                 subtitle={displaySubtitle}
                 badge={
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full border border-zinc-300/70 dark:border-zinc-500/50 bg-zinc-100 dark:bg-zinc-600/60 px-2 py-0.5 text-xs font-semibold text-zinc-700 dark:text-zinc-100">
+                    <TermBadge
+                      term={`L${rule.layer}`}
+                      className="rounded-full border border-zinc-300/70 dark:border-zinc-500/50 bg-zinc-100 dark:bg-zinc-600/60 px-2 py-0.5 text-xs font-semibold text-zinc-700 dark:text-zinc-100"
+                    >
                       L{rule.layer}
-                    </span>
-                    <span
+                    </TermBadge>
+                    <TermBadge
+                      term={rule.sourceKind}
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
                         sourceMeta.style
@@ -428,8 +435,14 @@ export function RulesTab({
                     >
                       <SourceIcon className="h-3 w-3" />
                       [{rule.sourceKind}]
-                    </span>
-                    <span
+                    </TermBadge>
+                    <TermBadge
+                      term={
+                        rule.ruleStatus === "已验证有效" &&
+                        rule.sourceKind === "有逐字原话"
+                          ? "原著已溯源"
+                          : statusMeta.label ?? rule.ruleStatus
+                      }
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
                         statusMeta.style
@@ -440,12 +453,15 @@ export function RulesTab({
                       rule.sourceKind === "有逐字原话"
                         ? "原著已溯源"
                         : statusMeta.label ?? rule.ruleStatus}
-                    </span>
+                    </TermBadge>
                     {rule.triggerOnly && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 dark:border-amber-700/50 bg-amber-50/90 dark:bg-amber-900/30 px-2 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">
+                      <TermBadge
+                        term="触发锁定"
+                        className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 dark:border-amber-700/50 bg-amber-50/90 dark:bg-amber-900/30 px-2 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200"
+                      >
                         <Lock className="h-3 w-3" />
                         触发锁定
-                      </span>
+                      </TermBadge>
                     )}
                   </div>
                 }

@@ -224,7 +224,7 @@ export function ChatTab({
                           : "border-zinc-200/70 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900 hover:bg-stone-100 dark:hover:bg-zinc-800/70"
                       )}
                     >
-                      <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-100 line-clamp-1">
+                      <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-100 line-clamp-2">
                         {s.title}
                       </div>
                       <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
@@ -252,7 +252,7 @@ export function ChatTab({
             <div className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs text-amber-900 dark:text-amber-200">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Syringe className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
-                <span className="truncate font-medium">
+                <span className="line-clamp-2 font-medium">
                   已热注入账本案例：{injectedCaseTitle}
                 </span>
               </div>
@@ -411,8 +411,8 @@ export function ChatTab({
             }}
             placeholder={
               currentCard
-                ? "对结论卡有异议？直接反驳条款以触发局部修订..."
-                : "输入你的决策处境、金额、可逆性与顾虑..."
+                ? "对结论卡有异议？直接反驳…"
+                : "描述你正在纠结的决定…"
             }
             className="flex-1 resize-none bg-transparent py-1.5 text-base text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none max-h-28"
           />

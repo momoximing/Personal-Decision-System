@@ -3,6 +3,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import type { ConclusionCard } from "@/lib/types";
+import { TermBadge } from "@/components/ui/TermBadge";
 
 interface RiskBadgeProps {
   tier: ConclusionCard["tier"];
@@ -72,9 +73,12 @@ export function RiskBadge({ tier, compact = false }: RiskBadgeProps) {
   const door = doorMap[tier.door];
   const arousal = arousalMap[tier.arousal];
 
+  const tierTermKey = tier.level === 0 ? "T0" : `T${tier.level}-tier`;
+
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span
+      <TermBadge
+        term={tierTermKey}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
           lvl.style
@@ -82,23 +86,25 @@ export function RiskBadge({ tier, compact = false }: RiskBadgeProps) {
       >
         <span className={cn("h-2 w-2 rounded-full", lvl.dot)} />
         {lvl.label}
-      </span>
-      <span
+      </TermBadge>
+      <TermBadge
+        term={tier.door}
         className={cn(
           "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
           door.style
         )}
       >
         {compact ? tier.door : door.label}
-      </span>
-      <span
+      </TermBadge>
+      <TermBadge
+        term={tier.arousal}
         className={cn(
           "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
           arousal.style
         )}
       >
         {compact ? tier.arousal : arousal.label}
-      </span>
+      </TermBadge>
     </div>
   );
 }

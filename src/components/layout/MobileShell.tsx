@@ -48,7 +48,10 @@ export function MobileShell({
   return (
     <div className="min-h-dvh w-full desktop-grid-bg bg-stone-100 dark:bg-zinc-900 flex items-center justify-center sm:p-4 transition-colors">
       {/* Mobile-first 390x844 viewport container: strictly NO left/right split screens */}
-      <div className="relative flex h-dvh sm:h-[844px] w-full max-w-[420px] flex-col overflow-hidden bg-zinc-50 dark:bg-zinc-800 sm:rounded-[38px] sm:border sm:border-zinc-200/80 dark:sm:border-zinc-700/70 sm:shadow-[0_24px_60px_-20px_rgba(24,24,27,0.16)] dark:sm:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] transition-colors">
+      <div
+        data-mobile-shell
+        className="relative flex h-dvh sm:h-[844px] w-full max-w-[420px] flex-col overflow-hidden bg-zinc-50 dark:bg-zinc-800 sm:rounded-[38px] sm:border sm:border-zinc-200/80 dark:sm:border-zinc-700/70 sm:shadow-[0_24px_60px_-20px_rgba(24,24,27,0.16)] dark:sm:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] transition-colors"
+      >
         {/* Top Glass Header with Minimalist SVG Logo + Prominent Sun/Moon Toggle */}
         <header className="relative z-20 shrink-0 border-b border-zinc-200/70 dark:border-zinc-700/60 bg-zinc-50/90 dark:bg-zinc-800/90 backdrop-blur-xl px-4 pt-3 pb-2.5 space-y-1.5">
           <div className="flex items-center justify-between gap-2">

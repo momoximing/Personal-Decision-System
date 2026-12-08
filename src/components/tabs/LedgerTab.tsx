@@ -15,6 +15,7 @@ import {
 import type { DecisionCase, QualityRating } from "@/lib/types";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { TactileButton } from "@/components/ui/TactileButton";
+import { TermBadge } from "@/components/ui/TermBadge";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { ConclusionCardView } from "@/components/chat/ConclusionCardView";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,12 @@ export function LedgerTab({
       {/* T9 Hard Rule: No trend charts or improvement claims when total rows < 30 */}
       <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-600/50 bg-stone-100/85 dark:bg-zinc-700/60 p-3.5 space-y-1 shadow-sm">
         <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-          <span>T9 账本统计门限</span>
+          <TermBadge
+            term="T9"
+            className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 dark:border-zinc-600/50 bg-zinc-50/80 dark:bg-zinc-800/70 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300"
+          >
+            T9 账本统计门限
+          </TermBadge>
           <span>当前样本：{totalCount} / 30</span>
         </div>
         {totalCount < 30 ? (
@@ -130,10 +136,17 @@ export function LedgerTab({
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
+                    <h3 className="min-w-0 text-base font-semibold text-zinc-900 dark:text-zinc-100 leading-snug line-clamp-2">
                       {item.title}
                     </h3>
-                    <span
+                    <TermBadge
+                      term={
+                        isRefused
+                          ? "T7已拒绝"
+                          : isReviewed
+                          ? "已复盘"
+                          : "T+7待复盘"
+                      }
                       className={cn(
                         "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium border",
                         isRefused
@@ -144,7 +157,7 @@ export function LedgerTab({
                       )}
                     >
                       {isRefused ? "T7 已拒绝" : isReviewed ? "已复盘" : "T+7 待复盘"}
-                    </span>
+                    </TermBadge>
                   </div>
                   <RiskBadge tier={item.card.tier} compact />
                 </div>

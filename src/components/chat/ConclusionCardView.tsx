@@ -21,6 +21,7 @@ import {
 import type { ConclusionCard } from "@/lib/types";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { TactileButton } from "@/components/ui/TactileButton";
+import { TermBadge } from "@/components/ui/TermBadge";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { cn } from "@/lib/utils";
 
@@ -57,10 +58,13 @@ export function ConclusionCardView({
         className="rounded-3xl border border-rose-300/70 dark:border-rose-800/40 bg-rose-50/90 dark:bg-rose-900/25 p-5 shadow-sm space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/70 dark:border-rose-700/60 bg-rose-100/80 dark:bg-rose-900/40 px-3 py-1 text-xs font-semibold text-rose-800 dark:text-rose-200">
+          <TermBadge
+            term="T7禁令门"
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/70 dark:border-rose-700/60 bg-rose-100/80 dark:bg-rose-900/40 px-3 py-1 text-xs font-semibold text-rose-800 dark:text-rose-200"
+          >
             <Ban className="h-3.5 w-3.5" />
             T7 禁令门 · 拒绝卡（Tier 0）
-          </span>
+          </TermBadge>
           <span className="text-xs font-medium text-rose-700 dark:text-rose-300">
             status = refused
           </span>
@@ -251,16 +255,20 @@ export function ConclusionCardView({
           <span>2. 分类矩阵与执行顺序</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-lg bg-zinc-800 text-zinc-50 dark:bg-zinc-200 dark:text-zinc-900 px-2.5 py-0.5 text-xs font-bold">
+          <TermBadge
+            term={card.classification.primary}
+            className="rounded-lg bg-zinc-800 text-zinc-50 dark:bg-zinc-200 dark:text-zinc-900 px-2.5 py-0.5 text-xs font-bold"
+          >
             主类 {card.classification.primary}
-          </span>
+          </TermBadge>
           {card.classification.secondary.map((tag) => (
-            <span
+            <TermBadge
               key={tag}
+              term={tag}
               className="rounded-lg border border-zinc-200/80 dark:border-zinc-700 bg-stone-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300"
             >
               副类 {tag}
-            </span>
+            </TermBadge>
           ))}
         </div>
         <ol className="space-y-1 text-sm text-zinc-700 dark:text-zinc-300 pl-1">
