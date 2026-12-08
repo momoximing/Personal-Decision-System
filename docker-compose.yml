@@ -1,0 +1,53 @@
+# /srv/decision-system/docker-compose.yml
+# 个人决策系统 · 黑箱隔离部署
+#   - 端口 3099 -> 容器 3000（避开现有服务）
+#   - 书库只读挂载，容器内不可写
+#   - SQLite 与索引落 /srv/decision-system/data（宿主持久化）
+#   - 内存硬上限 512m，防止拖垮本机其它服务
+
+services:
+  decision:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: decision-system:local
+    container_name: decision-system
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3099:3000"      # 仅本机监听；对外需经 Nginx 反代/隧道
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      DATA_DIR: /app/data
+      BOOKS_DIR: /app/data/books
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/app/data                        # 可写：SQLite、索引、上传
+      - /srv/decision-books:/app/data/books:ro  # 只读：47 本纯文本
+    # ---- 资源与隔离 ----
+    mem_limit: 512m
+    memswap_limit: 512m
+    mem_reservation: 128m
+    cpus: "1.0"
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: false
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/login"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3

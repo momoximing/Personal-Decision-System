@@ -23,7 +23,9 @@ import { cn } from "@/lib/utils";
 
 interface SettingsTabProps {
   settings: AppSettings;
+  envConfigured?: { deepseek: boolean; claude: boolean; gemini: boolean };
   bookStats: BookIndexStats | null;
+  isMaster?: boolean;
   isSaving: boolean;
   isReindexing: boolean;
   onSaveSettings: (next: AppSettings) => Promise<void>;
@@ -41,7 +43,9 @@ const PROVIDERS: Array<{ id: LlmProvider; label: string; desc: string }> = [
 
 export function SettingsTab({
   settings,
+  envConfigured = { deepseek: false, claude: false, gemini: false },
   bookStats,
+  isMaster = true,
   isSaving,
   isReindexing,
   onSaveSettings,
@@ -299,15 +303,21 @@ export function SettingsTab({
               ))}
             </div>
 
+            <div className="rounded-2xl border border-emerald-300/60 dark:border-emerald-800/50 bg-emerald-50/75 dark:bg-emerald-900/20 p-3 space-y-1.5 text-xs text-emerald-900 dark:text-emerald-200">
+              <div className="font-semibold">
+                密钥安全隔离：所有 API Key 严格托管于服务端 `.env`（前端零暴露）
+              </div>
+              <div className="flex flex-wrap gap-2 text-[11px]">
+                <span>DeepSeek：{envConfigured.deepseek ? "已就绪" : "未配置"}</span>
+                <span>·</span>
+                <span>Claude：{envConfigured.claude ? "已就绪" : "未配置"}</span>
+                <span>·</span>
+                <span>Gemini：{envConfigured.gemini ? "已就绪" : "未配置"}</span>
+              </div>
+            </div>
+
             {draft.activeProvider === "deepseek" && (
               <div className="space-y-2.5 pt-1">
-                <FieldInput
-                  label="DeepSeek API Key"
-                  type="password"
-                  value={draft.deepseekApiKey}
-                  placeholder="sk-..."
-                  onChange={(v) => setDraft({ ...draft, deepseekApiKey: v })}
-                />
                 <FieldInput
                   label="DeepSeek Endpoint"
                   value={draft.deepseekEndpoint}
@@ -324,13 +334,6 @@ export function SettingsTab({
             {draft.activeProvider === "claude" && (
               <div className="space-y-2.5 pt-1">
                 <FieldInput
-                  label="Anthropic API Key"
-                  type="password"
-                  value={draft.claudeApiKey}
-                  placeholder="sk-ant-..."
-                  onChange={(v) => setDraft({ ...draft, claudeApiKey: v })}
-                />
-                <FieldInput
                   label="Claude Endpoint"
                   value={draft.claudeEndpoint}
                   onChange={(v) => setDraft({ ...draft, claudeEndpoint: v })}
@@ -345,13 +348,6 @@ export function SettingsTab({
 
             {draft.activeProvider === "gemini" && (
               <div className="space-y-2.5 pt-1">
-                <FieldInput
-                  label="Gemini API Key"
-                  type="password"
-                  value={draft.geminiApiKey}
-                  placeholder="AIza..."
-                  onChange={(v) => setDraft({ ...draft, geminiApiKey: v })}
-                />
                 <FieldInput
                   label="Gemini Endpoint"
                   value={draft.geminiEndpoint}
@@ -380,11 +376,16 @@ export function SettingsTab({
 
         <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-600/50 bg-stone-100/90 dark:bg-zinc-700/60 p-4 space-y-2.5 shadow-sm">
           <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-            47 本书里，19 本已经提炼出规则，27 本还没提炼。
+            {bookStats
+              ? `${bookStats.totalCorpusBooks} 本书里，${bookStats.activeExtractedBooks} 本已经提炼出规则，${bookStats.unextractedBooks} 本还没提炼。`
+              : "正在读取书库统计…"}
           </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-300">
-            《超预测》尚未获取（R-004 标记为「有出处但书未获取」，不作实证引文）。
-          </p>
+          {bookStats?.missingBooks && bookStats.missingBooks.length > 0 && (
+            <p className="text-xs text-zinc-500 dark:text-zinc-300">
+              {bookStats.missingBooks.map((b) => `《${b}》`).join("、")}
+              尚未收录（规则标记为「有出处但书未获取」，不作实证引文）。
+            </p>
+          )}
         </div>
 
         <div className="rounded-3xl border border-zinc-200/80 dark:border-zinc-600/50 bg-stone-50/90 dark:bg-zinc-700/60 p-4 space-y-3 shadow-sm">
@@ -432,39 +433,45 @@ export function SettingsTab({
               </div>
             )}
 
-            <div className="flex items-center gap-2">
-              <TactileButton
-                variant="secondary"
-                size="sm"
-                className="flex-1"
-                disabled={isReindexing}
-                onClick={() => onReindexBooks(draft.bookDirectory)}
-              >
-                <RefreshCw
-                  className={cn("h-3.5 w-3.5", isReindexing && "animate-spin")}
-                />
-                {isReindexing ? "重建中..." : "重建 FTS5 索引"}
-              </TactileButton>
+            {isMaster ? (
+              <div className="flex items-center gap-2">
+                <TactileButton
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  disabled={isReindexing}
+                  onClick={() => onReindexBooks(draft.bookDirectory)}
+                >
+                  <RefreshCw
+                    className={cn("h-3.5 w-3.5", isReindexing && "animate-spin")}
+                  />
+                  {isReindexing ? "重建中..." : "重建 FTS5 索引"}
+                </TactileButton>
 
-              <TactileButton
-                variant="primary"
-                size="sm"
-                className="flex-1"
-                disabled={isSaving}
-                onClick={handleSave}
-              >
-                {savedNotice ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" />
-                    已保存
-                  </>
-                ) : isSaving ? (
-                  "保存中..."
-                ) : (
-                  "保存配置"
-                )}
-              </TactileButton>
-            </div>
+                <TactileButton
+                  variant="primary"
+                  size="sm"
+                  className="flex-1"
+                  disabled={isSaving}
+                  onClick={handleSave}
+                >
+                  {savedNotice ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      已保存
+                    </>
+                  ) : isSaving ? (
+                    "保存中..."
+                  ) : (
+                    "保存配置"
+                  )}
+                </TactileButton>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-amber-300/70 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/25 px-3.5 py-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                当前为物理隔离的独立访客账本，系统配置与书库索引由管理员统一托管
+              </div>
+            )}
           </div>
 
           {/* Real-Time Book Parsing & Viewpoint Extraction via MCP */}
@@ -477,17 +484,23 @@ export function SettingsTab({
               上传自备 `.txt` 原书，系统将自动完成 FTS5 双索引分块、MCP 识别真实书名，并提炼可入库的逐字决策规则。
             </p>
 
-            <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-500 bg-stone-100/80 dark:bg-zinc-800/60 py-3 px-4 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-stone-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer">
-              <FileUp className="h-4 w-4 shrink-0" />
-              <span>{isIngesting ? "正在分块并识别书名..." : "选择 .txt 书籍上传解析"}</span>
-              <input
-                type="file"
-                accept=".txt"
-                disabled={isIngesting}
-                onChange={handleBookUpload}
-                className="hidden"
-              />
-            </label>
+            {isMaster ? (
+              <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-500 bg-stone-100/80 dark:bg-zinc-800/60 py-3 px-4 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-stone-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer">
+                <FileUp className="h-4 w-4 shrink-0" />
+                <span>{isIngesting ? "正在分块并识别书名..." : "选择 .txt 书籍上传解析"}</span>
+                <input
+                  type="file"
+                  accept=".txt"
+                  disabled={isIngesting}
+                  onChange={handleBookUpload}
+                  className="hidden"
+                />
+              </label>
+            ) : (
+              <div className="rounded-2xl border border-zinc-200/70 dark:border-zinc-600/50 bg-stone-100/80 dark:bg-zinc-800/60 px-3.5 py-3 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                当前为物理隔离的独立访客账本，系统配置与书库索引由管理员统一托管
+              </div>
+            )}
 
             {parseStatusMsg && (
               <div className="rounded-xl border border-sky-200/80 dark:border-sky-700/50 bg-sky-50/80 dark:bg-sky-900/25 px-3 py-2 text-xs text-sky-900 dark:text-sky-200">
@@ -574,12 +587,14 @@ function FieldInput({
   onChange,
   placeholder,
   type = "text",
+  disabled = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   type?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className="block space-y-1">
@@ -590,8 +605,12 @@ function FieldInput({
         type={type}
         value={value}
         placeholder={placeholder}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-zinc-300/70 dark:border-zinc-700/70 bg-zinc-50 dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none"
+        className={cn(
+          "w-full rounded-xl border border-zinc-300/70 dark:border-zinc-700/70 bg-zinc-50 dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none",
+          disabled && "opacity-60 cursor-not-allowed"
+        )}
       />
     </label>
   );

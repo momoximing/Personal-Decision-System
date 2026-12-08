@@ -70,7 +70,7 @@ export function searchAuthoritativeRuleCitations(
       }
     }
     if (/投资|理财|合伙|亏损|回本|沉没|赔|年化/.test(fullCorpus)) {
-      if (/清醒思考的艺术|思考快与慢|信号与噪声|反脆弱/.test(r.bookRef ?? "")) {
+      if (/清醒思考的艺术|思考，快与慢|思考快与慢|信号与噪声|反脆弱/.test(r.bookRef ?? "")) {
         score += 4;
       }
     }
@@ -125,7 +125,7 @@ export function verifyCitationInRulesTable(
 
   if (!row) return null;
   return {
-    book: row.book_ref === "思考，快与慢" ? "思考快与慢" : row.book_ref,
+    book: row.book_ref,
     chapter: row.chapter,
     quote: row.verbatim_quote,
   };

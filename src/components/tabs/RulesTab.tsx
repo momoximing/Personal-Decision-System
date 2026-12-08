@@ -42,6 +42,7 @@ interface RulesTabProps {
   isRunningHermes: boolean;
   onTriggerHermes: () => void;
   onUpdateRuleStatus: (ruleId: string, status: RuleStatus) => void;
+  isMaster?: boolean;
 }
 
 const RULE_STATUS_META: Record<
@@ -49,6 +50,8 @@ const RULE_STATUS_META: Record<
   {
     style: string;
     icon: React.ComponentType<{ className?: string }>;
+    /** 展示名（历史值需要换名时使用） */
+    label?: string;
   }
 > = {
   待验证: {
@@ -66,6 +69,12 @@ const RULE_STATUS_META: Record<
       "bg-amber-100/80 text-amber-800 border-amber-300/60 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-700/50",
     icon: FlaskConical,
   },
+  原著已溯源: {
+    style:
+      "bg-emerald-100/85 text-emerald-800 border-emerald-400/60 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-700/50",
+    icon: CheckCircle2,
+  },
+  // 历史账本里仍存旧值，展示口径统一为「原著已溯源」（区别于实战验证）
   已验证有效: {
     style:
       "bg-emerald-100/85 text-emerald-800 border-emerald-400/60 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-700/50",
@@ -106,6 +115,7 @@ const ALL_RULE_STATUSES: RuleStatus[] = [
   "待验证",
   "推的",
   "试运行",
+  "原著已溯源",
   "已验证有效",
   "已证伪待修",
 ];
@@ -117,6 +127,7 @@ export function RulesTab({
   isRunningHermes,
   onTriggerHermes,
   onUpdateRuleStatus,
+  isMaster = true,
 }: RulesTabProps) {
   const [sourceFilter, setSourceFilter] = useState<"all" | RuleSourceKind>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
@@ -367,6 +378,10 @@ export function RulesTab({
         </div>
       </div>
 
+      <div className="px-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+        状态修改仅保存在你的独立账本内，不影响其他用户
+      </div>
+
       {/* Accordion Rules List */}
       {isLoading ? (
         <div className="space-y-3">
@@ -421,7 +436,10 @@ export function RulesTab({
                       )}
                     >
                       <StatusIcon className="h-3 w-3" />
-                      {rule.ruleStatus}
+                      {rule.ruleStatus === "已验证有效" &&
+                      rule.sourceKind === "有逐字原话"
+                        ? "原著已溯源"
+                        : statusMeta.label ?? rule.ruleStatus}
                     </span>
                     {rule.triggerOnly && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 dark:border-amber-700/50 bg-amber-50/90 dark:bg-amber-900/30 px-2 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { listChatSessions, saveChatSession } from "@/lib/db/sqlite";
+import { withTenantDb } from "@/lib/db/with-tenant";
 import type { ChatSession } from "@/lib/types";
 
 export async function GET() {
   try {
-    const sessions = listChatSessions();
+    const sessions = await withTenantDb(async () => listChatSessions());
     return NextResponse.json({ sessions });
   } catch (err) {
     const message =
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     if (!session.id || !Array.isArray(session.messages)) {
       return NextResponse.json({ error: "Invalid session payload" }, { status: 400 });
     }
-    saveChatSession(session);
+    await withTenantDb(async () => saveChatSession(session));
     return NextResponse.json({ saved: true, id: session.id });
   } catch (err) {
     const message =

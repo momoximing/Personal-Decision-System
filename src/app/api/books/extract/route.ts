@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withTenantDb } from "@/lib/db/with-tenant";
 import { extractViewpointsFromBook } from "@/lib/mcp/book-extractor";
 
 export async function POST(req: Request) {
@@ -14,10 +15,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const result = await extractViewpointsFromBook({
-      bookId: body.bookId,
-      maxRules: body.maxRules,
-    });
+    const result = await withTenantDb(() =>
+      extractViewpointsFromBook({
+        bookId: body.bookId!,
+        maxRules: body.maxRules,
+      })
+    );
 
     return NextResponse.json(result);
   } catch (err) {

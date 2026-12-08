@@ -15,7 +15,8 @@ export type RuleStatus =
   | "待验证"
   | "推的"
   | "试运行"
-  | "已验证有效"
+  | "原著已溯源"
+  | "已验证有效" // 旧值，仅兼容历史账本；展示时按「原著已溯源」处理
   | "已证伪待修";
 
 export type RuleSourceKind =
@@ -203,6 +204,8 @@ export interface BookIndexStats {
   activeExtractedBooks: number;
   totalCorpusBooks: number;
   unextractedBooks: number;
+  /** 书单里提到、但本地库内没有的书（例如 R-004《超预测》） */
+  missingBooks?: string[];
   books: Array<{
     id: string;
     title: string;

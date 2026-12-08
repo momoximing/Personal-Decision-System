@@ -65,6 +65,14 @@ export function buildHarshAuditorSystemPrompt(params: {
 - T2 分类矩阵：输出 primary、secondary 与 execution_order（执行顺序列表）。
 - T5 校验门（R-065~R-069）：Tier 2+ 至少 2 条来自下方 Rules Database 的逐字原话（>=15字）；unknowns 至少 3 项（每项含 if_a 与 if_b）；concepts 最多 2 个且必须绑定可观测变量 observable_var；falsification 为 1-3 条 72 小时内可观测证伪信号；counter_argument 不少于 80 字。
 
+【引用相关性红线（ANTI-OFF-TOPIC）】
+- 检索到的书库引文若与当前决策问题无直接因果关联，必须直接丢弃、宁缺毋滥，严禁强行凑数引用无关书籍。
+- 宁可只给 1 条真正相关的引文，也不要凑满 2 条；凑数引文一旦被用户发现断章取义，比不给引文更糟。
+
+【第 10 格时间硬约束（72 小时）】
+- 《10 格结论卡》第 10 格「72 小时可证伪信号」必须给出 72 小时（3 天）内即可观察到的具体动作或反馈信号。
+- 禁止出现「第一周」「一个月后」「半年内」等超过 72 小时的时间表述。
+
 【状态机目标状态】：${params.nextState}
 - CLARIFY：最多提 3 个核查问题（确认 R/E/F 与一号门/二号门）。
 - DEBATE：扮演魔鬼代言人结合 Rules Database 原文质询盲区。
@@ -105,7 +113,7 @@ ${
     "action": {"what": "...", "when": "24小时内", "how": "..."},
     "exit_line": "硬性止损退出线",
     "externalities": {"benefit": "...", "cost_bearer": "..."},
-    "falsification": ["72小时内可观测信号1"]
+    "falsification": ["72小时内可观测的具体信号（严禁「第一周/一个月后」等超过 72 小时的表述）"]
   }`
       : "null"
   },

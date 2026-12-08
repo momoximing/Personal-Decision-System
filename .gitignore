@@ -22,9 +22,14 @@ data/*.csv
 .env.local
 .env.*.local
 
-# OS & logs
+# OS, archives, logs & generated promo media
 .DS_Store
 Thumbs.db
 *.log
+*.zip
+*.tar.gz
+*.mp4
+promo_output/
+promo-video-pipeline/
 npm-debug.log*
 pnpm-debug.log*

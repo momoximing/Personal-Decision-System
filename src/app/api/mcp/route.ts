@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { MCP_TOOLS } from "@/lib/mcp/router";
 import { searchBookPassages } from "@/lib/db/book-indexer";
+import { withTenantDb } from "@/lib/db/with-tenant";
 import { extractViewpointsFromBook } from "@/lib/mcp/book-extractor";
 import { searchAuthoritativeRuleCitations } from "@/lib/auditor/rule-retriever";
 import { listBlindSpots, listCases, listRules } from "@/lib/db/sqlite";
@@ -38,115 +39,120 @@ export async function POST(req: Request) {
       const name = rpc.params?.name;
       const args = rpc.params?.arguments ?? {};
 
-      if (name === "search_canonical_rules") {
-        const q = String(args.query || "");
-        const citations = searchAuthoritativeRuleCitations(
-          q,
-          q,
-          Number(args.limit) || 4
-        );
-        return NextResponse.json({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [{ type: "text", text: JSON.stringify(citations) }],
-          },
-        });
-      }
-
-      if (name === "search_books") {
-        const passages = searchBookPassages(
-          String(args.query || ""),
-          Number(args.limit) || 4
-        );
-        return NextResponse.json({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify(
-                  passages.map((p) => ({
-                    book: p.book,
-                    chapter: p.chapter,
-                    quote: p.quote,
-                  }))
-                ),
+      return await withTenantDb(
+        async () => {
+          if (name === "search_canonical_rules") {
+            const q = String(args.query || "");
+            const citations = searchAuthoritativeRuleCitations(
+              q,
+              q,
+              Number(args.limit) || 4
+            );
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [{ type: "text", text: JSON.stringify(citations) }],
               },
-            ],
-          },
-        });
-      }
+            });
+          }
 
-      if (name === "list_decision_rules") {
-        return NextResponse.json({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify({
-                  rules: listRules(),
-                  blindSpots: listBlindSpots(),
-                }),
+          if (name === "search_books") {
+            const passages = searchBookPassages(
+              String(args.query || ""),
+              Number(args.limit) || 4
+            );
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify(
+                      passages.map((p) => ({
+                        book: p.book,
+                        chapter: p.chapter,
+                        quote: p.quote,
+                      }))
+                    ),
+                  },
+                ],
               },
-            ],
-          },
-        });
-      }
+            });
+          }
 
-      if (name === "list_ledger_cases") {
-        return NextResponse.json({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify({ cases: listCases() }),
+          if (name === "list_decision_rules") {
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify({
+                      rules: listRules(),
+                      blindSpots: listBlindSpots(),
+                    }),
+                  },
+                ],
               },
-            ],
-          },
-        });
-      }
+            });
+          }
 
-      if (name === "extract_book_viewpoints") {
-        const res = await extractViewpointsFromBook({
-          bookId: String(args.bookId || ""),
-          maxRules: args.maxRules ? Number(args.maxRules) : 5,
-        });
-        return NextResponse.json({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [{ type: "text", text: JSON.stringify(res) }],
-          },
-        });
-      }
+          if (name === "list_ledger_cases") {
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify({ cases: listCases() }),
+                  },
+                ],
+              },
+            });
+          }
 
-      if (name === "run_hermes_reflection") {
-        const res = await runHermesReflexiveLearning({
-          caseId: args.caseId ? String(args.caseId) : undefined,
-          runAllPending: !args.caseId,
-        });
-        return NextResponse.json({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            content: [{ type: "text", text: JSON.stringify(res) }],
-          },
-        });
-      }
+          if (name === "extract_book_viewpoints") {
+            const res = await extractViewpointsFromBook({
+              bookId: String(args.bookId || ""),
+              maxRules: args.maxRules ? Number(args.maxRules) : 5,
+            });
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [{ type: "text", text: JSON.stringify(res) }],
+              },
+            });
+          }
 
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32601, message: `Unknown tool: ${name}` },
+          if (name === "run_hermes_reflection") {
+            const res = await runHermesReflexiveLearning({
+              caseId: args.caseId ? String(args.caseId) : undefined,
+              runAllPending: !args.caseId,
+            });
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [{ type: "text", text: JSON.stringify(res) }],
+              },
+            });
+          }
+
+          return NextResponse.json(
+            {
+              jsonrpc: "2.0",
+              id,
+              error: { code: -32601, message: `Unknown tool: ${name}` },
+            },
+            { status: 404 }
+          );
         },
-        { status: 404 }
+        { ensureBooks: true }
       );
     }
 

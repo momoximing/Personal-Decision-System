@@ -1,6 +1,8 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { DEFAULT_DB_FILE, isValidDbFilename } from "@/lib/auth";
 import type {
   AppSettings,
   BlindSpotProfile,
@@ -10,14 +12,14 @@ import type {
   QualityRating,
   RuleStatus,
 } from "@/lib/types";
+import { CANONICAL_69_RULES } from "./canonical-rules-seed";
 
 const DATA_DIR = path.resolve(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "decision_ledger.db");
-
-let cachedDb: DatabaseSync | null = null;
+const dbCache = new Map<string, DatabaseSync>();
+const tenantDbStorage = new AsyncLocalStorage<string>();
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  activeProvider: "local-auditor",
+  activeProvider: "deepseek",
   deepseekApiKey: "",
   deepseekEndpoint: "https://api.deepseek.com/v1/chat/completions",
   deepseekModel: "deepseek-chat",
@@ -28,21 +30,54 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   geminiEndpoint: "https://generativelanguage.googleapis.com/v1beta/models",
   geminiModel: "gemini-2.5-flash",
   mcpEndpoint: "/api/mcp",
-  bookDirectory: "D:\\downloads",
+  bookDirectory: "./data/books",
 };
 
-export function getDb(): DatabaseSync {
-  if (cachedDb) return cachedDb;
+function resolveSafeDbFileName(dbFileName?: string): string {
+  const candidate = dbFileName || tenantDbStorage.getStore() || DEFAULT_DB_FILE;
+  if (isValidDbFilename(candidate)) {
+    return path.basename(candidate);
+  }
+  return DEFAULT_DB_FILE;
+}
+
+/**
+ * Runs a handler inside an isolated tenant DB context (`AsyncLocalStorage`),
+ * ensuring every downstream DB call targets the exact tenant's `.db` file.
+ */
+export function runWithTenantDb<T>(
+  dbFileName: string,
+  fn: () => T | Promise<T>
+): T | Promise<T> {
+  const safeFile = resolveSafeDbFileName(dbFileName);
+  return tenantDbStorage.run(safeFile, fn);
+}
+
+export function getCurrentTenantDbFile(): string {
+  return resolveSafeDbFileName();
+}
+
+/**
+ * Multi-tenant SQLite database factory.
+ * Caches and returns isolated SQLite connections keyed by filename (e.g. `decision_ledger.db`, `guest_1.db`).
+ * Automatically seeds newly created Guest DBs with the 69 canonical rules (`db:init-seeded` logic)
+ * and zero personal cases or chat history.
+ */
+export function getDb(dbFileName?: string): DatabaseSync {
+  const safeFile = resolveSafeDbFileName(dbFileName);
+  const existing = dbCache.get(safeFile);
+  if (existing) return existing;
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  const db = new DatabaseSync(DB_PATH);
+  const dbPath = path.join(DATA_DIR, safeFile);
+  const db = new DatabaseSync(dbPath);
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA foreign_keys = ON;");
 
   migrateSchema(db);
   seedInitialData(db);
 
-  cachedDb = db;
+  dbCache.set(safeFile, db);
   return db;
 }
 
@@ -115,7 +150,7 @@ function migrateSchema(db: DatabaseSync) {
       one_line TEXT,
       body TEXT NOT NULL,
       source_type TEXT NOT NULL,
-      rule_status TEXT NOT NULL DEFAULT '已验证有效',
+      rule_status TEXT NOT NULL DEFAULT '原著已溯源',
       state TEXT NOT NULL DEFAULT '现役',
       book_ref TEXT,
       chapter TEXT,
@@ -156,7 +191,7 @@ function migrateSchema(db: DatabaseSync) {
 
   ensureColumn(db, "cases", "process_quality", "TEXT");
   ensureColumn(db, "cases", "outcome_quality", "TEXT");
-  ensureColumn(db, "rules", "rule_status", "TEXT NOT NULL DEFAULT '已验证有效'");
+  ensureColumn(db, "rules", "rule_status", "TEXT NOT NULL DEFAULT '原著已溯源'");
   ensureColumn(db, "rules", "code", "TEXT");
   ensureColumn(db, "rules", "one_line", "TEXT");
   ensureColumn(db, "rules", "state", "TEXT NOT NULL DEFAULT '现役'");
@@ -186,19 +221,49 @@ function seedInitialData(db: DatabaseSync) {
     .get() as { cnt: number };
 
   if (existingRules.cnt === 0) {
-    // Minimal bootstrap fallback if seed-rules.mjs hasn't been executed yet
+    // Auto-run db:init-seeded 69 canonical rules for newly created Guest or fresh DBs
     const now = new Date().toISOString();
-    db.prepare(`
-      INSERT INTO rules (id, code, layer, source_kind, title, one_line, body, source_type, rule_status, state, book_ref, chapter, verbatim_quote, applies_to, falsified_when, trigger_condition, trigger_only, unlock_condition, confidence, case_id, created_at)
-      VALUES (?, ?, 5, '无原话·流程规则', ?, ?, ?, 'system', '已验证有效', '现役', NULL, 'Layer 5 校验门', NULL, '元/全类', '系统校验失败时拦截', '所有生成输出', 0, NULL, 1.0, NULL, ?)
-    `).run(
-      "seed-r-065",
-      "R-065",
-      "R-065 Tier 2+ 必须有至少 2 条逐字原话（≥15字）",
-      "Tier 2+ 必须有至少 2 条逐字原话（≥15字）；核验失败降级为推断并声明「本回答无逐字原话，属推断」",
-      "Tier 2+ 必须有至少 2 条逐字原话（≥15字）；核验失败降级为推断并声明「本回答无逐字原话，属推断」",
-      now
-    );
+    const insert = db.prepare(`
+      INSERT INTO rules (
+        id, code, layer, source_kind, title, one_line, body, source_type,
+        rule_status, state, book_ref, chapter, verbatim_quote, applies_to,
+        falsified_when, trigger_condition, trigger_only, unlock_condition,
+        confidence, case_id, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+    `);
+
+    db.exec("BEGIN TRANSACTION;");
+    try {
+      for (const r of CANONICAL_69_RULES) {
+        insert.run(
+          r.id,
+          r.code,
+          r.layer,
+          r.sourceKind,
+          r.title,
+          r.oneLine,
+          r.body,
+          r.sourceType,
+          r.ruleStatus,
+          r.state,
+          r.book,
+          r.chapter,
+          r.quote,
+          r.appliesTo,
+          r.falsifiedWhen,
+          r.triggerCondition,
+          r.triggerOnly,
+          r.unlockCondition,
+          r.confidence,
+          now
+        );
+      }
+      db.exec("COMMIT;");
+    } catch (err) {
+      db.exec("ROLLBACK;");
+      throw err;
+    }
   }
 }
 
@@ -217,7 +282,15 @@ export function getAppSettings(): AppSettings {
 
 export function saveAppSettings(next: AppSettings): AppSettings {
   const db = getDb();
-  const merged = { ...DEFAULT_APP_SETTINGS, ...next };
+  const existing = getAppSettings();
+  // Preserve existing server-side settings without accepting raw secrets if omitted
+  const merged: AppSettings = {
+    ...DEFAULT_APP_SETTINGS,
+    ...next,
+    deepseekApiKey: next.deepseekApiKey || existing.deepseekApiKey,
+    claudeApiKey: next.claudeApiKey || existing.claudeApiKey,
+    geminiApiKey: next.geminiApiKey || existing.geminiApiKey,
+  };
   db.prepare(
     `INSERT INTO settings (key, value) VALUES (?, ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value`
@@ -297,7 +370,7 @@ export function listRules(): DecisionRule[] {
     oneLine: r.one_line || r.title,
     body: r.body,
     sourceType: r.source_type,
-    ruleStatus: r.rule_status || "已验证有效",
+    ruleStatus: r.rule_status || "原著已溯源",
     state: r.state || "现役",
     bookRef: r.book_ref === "思考，快与慢" ? "思考快与慢" : r.book_ref,
     chapter: r.chapter,

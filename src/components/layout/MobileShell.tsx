@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
+import { Loader2, LogOut } from "lucide-react";
 import type { AuditState, LlmProvider, TabId } from "@/lib/types";
 import { BottomNav } from "./BottomNav";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -10,6 +12,9 @@ interface MobileShellProps {
   onSelectTab: (tab: TabId) => void;
   auditState: AuditState;
   provider: LlmProvider;
+  accountLabel?: string;
+  onLogout?: () => void;
+  isLoggingOut?: boolean;
   badges?: Partial<Record<TabId, number>>;
   children: React.ReactNode;
 }
@@ -34,6 +39,9 @@ export function MobileShell({
   onSelectTab,
   auditState,
   provider,
+  accountLabel,
+  onLogout,
+  isLoggingOut = false,
   badges,
   children,
 }: MobileShellProps) {
@@ -89,12 +97,35 @@ export function MobileShell({
                   </span>
                   <span className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
                     {PROVIDER_LABEL[provider]}
+                    {accountLabel ? ` · ${accountLabel}` : ""}
                   </span>
                 </div>
               </div>
             </div>
 
-            <ThemeToggle />
+            <div className="flex items-center gap-1.5 shrink-0">
+              {onLogout && (
+                <motion.button
+                  type="button"
+                  whileTap={isLoggingOut ? undefined : { scale: 0.94 }}
+                  disabled={isLoggingOut}
+                  aria-busy={isLoggingOut}
+                  onClick={onLogout}
+                  title="切换账号 / 退出登录"
+                  className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-full border border-zinc-200/80 dark:border-zinc-700/70 bg-zinc-100/90 dark:bg-zinc-700/60 px-3 text-xs font-medium text-zinc-600 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isLoggingOut ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                      <span>退出中…</span>
+                    </>
+                  ) : (
+                    <LogOut className="h-4 w-4" />
+                  )}
+                </motion.button>
+              )}
+              <ThemeToggle />
+            </div>
           </div>
 
           {/* Mandatory Subtitle */}

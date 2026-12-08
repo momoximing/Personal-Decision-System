@@ -10,6 +10,8 @@ import { getDb, listBlindSpots, listRules } from "@/lib/db/sqlite";
 import { searchBookPassages } from "@/lib/db/book-indexer";
 import { callConfiguredLlm } from "@/lib/mcp/router";
 import { buildHarshAuditorSystemPrompt } from "./prompts";
+import { buildUnderstandingBlock, understandTurn } from "./understanding";
+import { extractConceptKeywords } from "./query-expander";
 import {
   searchAuthoritativeRuleCitations,
   type AuthoritativeCitationSource,
@@ -480,9 +482,24 @@ export async function runAuditTurn(
     }
   }
 
-  const searchQuery = input.isInjectionAck
+  // 理解层（模型优先）：让模型先读懂用户这一轮 —— 意图、阶段、检索词、风险信号。
+  // 无 key / 超时 / 坏 JSON → null，下面全部退回确定性规则。
+  const understanding = input.isInjectionAck
+    ? null
+    : await understandTurn(input.messages, input.currentState);
+
+  // 检索前一次轻量模型提词（3s 超时、异常不阻塞），只用于把口语问题翻成概念词
+  const conceptKeywords = input.isInjectionAck
+    ? []
+    : (await extractConceptKeywords(`${latestUserText} ${understanding?.focus ?? ""}`)) ?? [];
+
+  const baseSearchQuery = input.isInjectionAck
     ? `${input.injectedCase?.title ?? ""} ${input.injectedCase?.card.conclusion ?? ""}`
-    : `${latestUserText} ${fullUserCorpus.slice(0, 200)}`;
+    : understanding?.searchQuery || `${latestUserText} ${fullUserCorpus.slice(0, 200)}`;
+
+  const searchQuery = [conceptKeywords.join(" "), baseSearchQuery]
+    .filter((part) => part && part.trim())
+    .join(" ");
 
   // Authoritative evidence MUST come strictly from the `rules` SQLite table
   const authoritativeRules = searchAuthoritativeRuleCitations(
@@ -497,7 +514,10 @@ export async function runAuditTurn(
     return buildInjectionAcknowledgment(input.injectedCase, authoritativeRules);
   }
 
-  const nextState = determineNextState(input);
+  const nextState =
+    input.isInjectionAck || input.currentCard
+      ? "REFINEMENT"
+      : understanding?.state ?? determineNextState(input);
 
   const systemPrompt = buildHarshAuditorSystemPrompt({
     nextState,
@@ -510,6 +530,9 @@ export async function runAuditTurn(
 
   const llmMessages = [
     { role: "system" as const, content: systemPrompt },
+    ...(understanding
+      ? [{ role: "system" as const, content: buildUnderstandingBlock(understanding) }]
+      : []),
     ...input.messages.map((m) => ({
       role: (m.role === "assistant" ? "assistant" : "user") as
         | "user"
@@ -518,7 +541,13 @@ export async function runAuditTurn(
     })),
   ];
 
-  const rawLlmText = await callConfiguredLlm(llmMessages, { jsonMode: true });
+  let rawLlmText: string | null = null;
+  try {
+    rawLlmText = await callConfiguredLlm(llmMessages, { jsonMode: true });
+  } catch (e) {
+    console.error("[audit] main llm call failed:", e instanceof Error ? e.message : e);
+    rawLlmText = null; // 模型不可用 → 走下面的确定性引擎，不把 500 丢给用户
+  }
 
   if (rawLlmText) {
     try {
@@ -560,7 +589,8 @@ export async function runAuditTurn(
           quote: r.quote,
         })),
       };
-    } catch {
+    } catch (e) {
+      console.error("[audit] llm json parse failed:", e instanceof Error ? e.message : e, "raw:", rawLlmText.slice(0, 300));
       // Fall through to deterministic rule-grounded engine
     }
   }

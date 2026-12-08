@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type {
   AppSettings,
   AuditState,
@@ -33,7 +34,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   geminiEndpoint: "https://generativelanguage.googleapis.com/v1beta/models",
   geminiModel: "gemini-2.5-flash",
   mcpEndpoint: "/api/mcp",
-  bookDirectory: "D:\\downloads",
+  bookDirectory: "./data/books",
 };
 
 function createSessionId(): string {
@@ -41,7 +42,16 @@ function createSessionId(): string {
 }
 
 export default function HomePage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("chat");
+  const [accountLabel, setAccountLabel] = useState<string>("");
+  const [isMaster, setIsMaster] = useState<boolean>(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [envConfigured, setEnvConfigured] = useState<{
+    deepseek: boolean;
+    claude: boolean;
+    gemini: boolean;
+  }>({ deepseek: false, claude: false, gemini: false });
 
   // Tab 1: Chat Workbench + Separate Raw Chat Sessions
   const [activeSessionId, setActiveSessionId] = useState<string>(createSessionId);
@@ -112,13 +122,20 @@ export default function HomePage() {
 
   const loadSettingsAndBooks = useCallback(async () => {
     try {
-      const [settingsRes, booksRes] = await Promise.all([
+      const [authRes, settingsRes, booksRes] = await Promise.all([
+        fetch("/api/auth"),
         fetch("/api/settings"),
         fetch("/api/books"),
       ]);
+      if (authRes.ok) {
+        const aData = await authRes.json();
+        if (aData.accountLabel) setAccountLabel(aData.accountLabel);
+        if (typeof aData.isMaster === "boolean") setIsMaster(aData.isMaster);
+      }
       if (settingsRes.ok) {
         const sData = await settingsRes.json();
         if (sData.settings) setSettings(sData.settings);
+        if (sData.envConfigured) setEnvConfigured(sData.envConfigured);
       }
       if (booksRes.ok) {
         const bData = await booksRes.json();
@@ -128,6 +145,22 @@ export default function HomePage() {
       // Offline fallback
     }
   }, []);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      const res = await fetch("/api/auth", { method: "DELETE" });
+      if (!res.ok) {
+        setIsLoggingOut(false);
+        return;
+      }
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      setIsLoggingOut(false);
+    }
+  };
 
   useEffect(() => {
     void loadRules();
@@ -438,6 +471,9 @@ export default function HomePage() {
       onSelectTab={setActiveTab}
       auditState={auditState}
       provider={settings.activeProvider}
+      accountLabel={accountLabel}
+      onLogout={handleLogout}
+      isLoggingOut={isLoggingOut}
       badges={{
         rules: rules.length,
         ledger: pendingReviews,
@@ -471,6 +507,7 @@ export default function HomePage() {
           isRunningHermes={isRunningHermes}
           onTriggerHermes={handleTriggerHermes}
           onUpdateRuleStatus={handleUpdateRuleStatus}
+          isMaster={isMaster}
         />
       )}
 
@@ -488,7 +525,9 @@ export default function HomePage() {
       {activeTab === "settings" && (
         <SettingsTab
           settings={settings}
+          envConfigured={envConfigured}
           bookStats={bookStats}
+          isMaster={isMaster}
           isSaving={isSavingSettings}
           isReindexing={isReindexing}
           onSaveSettings={handleSaveSettings}
