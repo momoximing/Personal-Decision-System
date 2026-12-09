@@ -113,7 +113,15 @@ export function LoginClient() {
           transition={{ type: "spring", stiffness: 360, damping: 28 }}
           className="my-auto space-y-6"
         >
-          <div className="space-y-2">
+          <div className="space-y-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="个人决策审计系统"
+              width={64}
+              height={64}
+              className="h-14 w-14 sm:h-16 sm:w-16 object-contain drop-shadow-sm"
+            />
             <div className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 dark:border-zinc-600/60 bg-stone-100 dark:bg-zinc-700/70 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-200">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
               独立账本物理隔离 · 服务端密钥托管

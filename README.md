@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.png" width="80" alt="个人决策审计系统" />
+</p>
+
 # 个人决策审计系统（Personal Decision System）
 
 > **结构已搭好，验证还很薄，正在积累案例。**
